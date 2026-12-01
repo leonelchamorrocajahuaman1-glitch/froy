@@ -19,6 +19,13 @@ INSTALL_ENV=/etc/berrywell/install.env
 # shellcheck disable=SC1090
 [ -f "$INSTALL_ENV" ] && . "$INSTALL_ENV"
 
+# La contraseña de ejemplo de cloud-init.sh es pública (está en el repositorio): se descarta y la
+# tienda genera una segura en /var/lib/berrywell/ADMIN_CREDENTIALS.txt, legible solo por root.
+if [ "${ADMIN_PASSWORD:-}" = "CambiaEstaClave2026" ]; then
+  printf '\n[berrywell] AVISO: se ignoró la contraseña de ejemplo; se generará una segura.\n'
+  ADMIN_PASSWORD=
+fi
+
 REPO_URL="${REPO_URL:-https://github.com/leonelchamorrocajahuaman1-glitch/froy.git}"
 BRANCH="${BRANCH:-claude/practical-lamport-afgcus}"
 APP_USER=berrywell
@@ -195,6 +202,9 @@ if ! certbot --version >/dev/null 2>&1 && command -v snap >/dev/null 2>&1; then
   ln -sf /snap/bin/certbot /usr/bin/certbot
 fi
 LE_EMAIL="${LETSENCRYPT_EMAIL:-${ADMIN_EMAIL:-}}"
+# Let's Encrypt rechaza los correos de dominios de ejemplo: en ese caso se registra sin correo.
+case "$LE_EMAIL" in *@ejemplo.com|*@example.com) LE_EMAIL= ;; esac
+if [ -n "$LE_EMAIL" ]; then CERT_ACCOUNT="-m $LE_EMAIL"; else CERT_ACCOUNT="--register-unsafely-without-email"; fi
 cat > /usr/local/sbin/berrywell-https <<EOF
 #!/usr/bin/env bash
 set -e
@@ -203,7 +213,7 @@ if [ -d "/etc/letsencrypt/live/\$DOMAIN" ]; then
   systemctl disable --now berrywell-https.timer >/dev/null 2>&1 || true
   exit 0
 fi
-certbot --nginx -d "\$DOMAIN" --non-interactive --agree-tos ${LE_EMAIL:+-m "$LE_EMAIL"} ${LE_EMAIL:---register-unsafely-without-email} --redirect
+certbot --nginx -d "\$DOMAIN" --non-interactive --agree-tos $CERT_ACCOUNT --redirect
 systemctl disable --now berrywell-https.timer >/dev/null 2>&1 || true
 EOF
 chmod 755 /usr/local/sbin/berrywell-https
