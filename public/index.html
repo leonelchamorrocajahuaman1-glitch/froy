@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="es" class="pre">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Berrywell — Smoothie bowls</title>
+  <meta name="description" content="Smoothie bowls con fruta de verdad. Pide en línea y confirma tu pedido por WhatsApp.">
+  <meta name="theme-color" content="#C8577A">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/league-gothic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/bowls-sheet.webp" as="image" type="image/webp">
+  <link rel="stylesheet" href="/css/store.css">
+  <noscript><style>html.pre .logo,html.pre .links a,html.pre .icons .ic,html.pre .para,html.pre .w,html.pre .bowl,html.pre .info>*,html.pre .buy>*{opacity:1!important}</style></noscript>
+  <script src="/js/hero.js" defer></script>
+  <script src="/js/store.js" defer></script>
+</head>
+<body>
+
+<!-- Compact bar that slides in once the hero scrolls away -->
+<header class="bar" id="bar" aria-label="Navegación de la tienda">
+  <a class="bar-logo" href="/" data-scroll="inicio"><span data-store-name>Berrywell</span></a>
+  <nav class="bar-links" aria-label="Secciones">
+    <a href="#catalogo" data-scroll="catalogo">Bowls</a>
+    <a href="#historia" data-scroll="historia">Historia</a>
+    <a href="#visitanos" data-scroll="visitanos">Visítanos</a>
+    <a href="/pedido" data-open="track">Mi pedido</a>
+  </nav>
+  <button type="button" class="bar-cart" data-open="cart" aria-label="Abrir carrito">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9h17l-1.6 10.2a1.5 1.5 0 0 1-1.5 1.3H6.6a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M8 9l2.5-5M16 9l-2.5-5M9 13v4M12 13v4M15 13v4"/></svg>
+    <span>Carrito</span>
+    <b class="count" data-cart-count hidden>0</b>
+  </button>
+</header>
+
+<main>
+  <!-- ================= HERO (diseño original) ================= -->
+  <section class="hero" id="inicio" aria-label="Bowls destacados">
+    <div class="bg" id="bgA" style="--bc:#C8577A"></div>
+    <div class="bg" id="bgB" style="--bc:#C8577A"></div>
+
+    <a class="logo" href="/" aria-label="Berrywell, inicio" data-scroll="inicio">
+      <svg viewBox="0 0 170 82" aria-hidden="true">
+        <g stroke="#fff" stroke-width="3.2" stroke-linecap="round" fill="none">
+          <path d="M18 22 L11 15"/><path d="M33 13 L31 4"/><path d="M52 12 L56 3"/><path d="M70 17 L78 10"/>
+          <path d="M108 72 L101 79"/><path d="M128 70 L131 79"/><path d="M147 64 L155 70"/>
+        </g>
+        <text id="logoText" x="4" y="58" font-family="'Kaushan Script', cursive" font-size="40" fill="#fff" transform="rotate(-5 80 50)">Berrywell</text>
+      </svg>
+    </a>
+
+    <nav class="links" aria-label="Principal">
+      <a href="#inicio" data-scroll="inicio">Inicio</a>
+      <a href="#catalogo" data-scroll="catalogo">Bowls</a>
+      <a href="#historia" data-scroll="historia">Historia</a>
+      <a href="#visitanos" data-scroll="visitanos">Visítanos</a>
+      <a href="/pedido" data-open="track">Mi pedido</a>
+    </nav>
+
+    <div class="icons">
+      <button type="button" class="ic user" aria-label="Seguir mi pedido" data-open="track">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>
+        </svg>
+      </button>
+      <button type="button" class="ic cart" aria-label="Carrito" data-open="cart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3.5 9h17l-1.6 10.2a1.5 1.5 0 0 1-1.5 1.3H6.6a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M8 9l2.5-5M16 9l-2.5-5M9 13v4M12 13v4M15 13v4"/>
+        </svg>
+        <span class="badge" data-cart-count hidden>0</span>
+      </button>
+    </div>
+
+    <div class="stage">
+      <div class="bloom" id="bloom"></div>
+      <div class="frame" id="frame">
+        <div class="w w1" id="w1"><i>Berry</i></div>
+        <div class="prods" id="prods">
+          <div class="bowl small on" style="background-position:6.68% 87.50%" role="img" aria-label="Berry Bowl Ruby"></div>
+          <div class="bowl big on" style="background-position:6.30% 13.19%" role="img" aria-label="Berry Bowl Ruby"></div>
+        </div>
+        <div class="w w2" id="w2"><i>Bowl</i></div>
+      </div>
+    </div>
+
+    <div class="lower">
+      <p class="para" id="heroPara">Preparamos bowls nutritivos con fruta de verdad, superalimentos y sabor intenso, porque la buena energía también se disfruta.</p>
+
+      <div class="info" id="heroInfo">
+        <button type="button" class="back" id="heroBack">Anterior</button>
+        <h1 class="name"><a href="/producto/berry-bowl-ruby" id="heroLink"><span id="heroName">Berry Bowl /</span> <span id="heroFlavor">Ruby</span></a></h1>
+        <p class="spec" id="heroSpec">Frambuesa + Açaí + Plátano + Granola</p>
+        <div class="pills" id="heroPills"><span class="pill">Vegano</span><span class="pill">Fruta fresca</span></div>
+      </div>
+
+      <div class="buy">
+        <span class="price" id="heroPrice">S/14.95</span>
+        <div class="step">
+          <button type="button" class="sb" id="minus" aria-label="Menos">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8"/></svg>
+          </button>
+          <span class="qty" id="qty" aria-live="polite">1</span>
+          <button type="button" class="sb" id="plus" aria-label="Más">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8M8 4v8"/></svg>
+          </button>
+        </div>
+        <button type="button" class="cta" id="cta">Comprar ahora</button>
+      </div>
+    </div>
+
+    <a class="scroll-cue" href="#catalogo" data-scroll="catalogo" aria-label="Ver todos los bowls">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </a>
+  </section>
+
+  <!-- ================= CATÁLOGO ================= -->
+  <section class="shop" id="catalogo" aria-labelledby="shopTitle">
+    <div class="wrap">
+      <div class="shop-head">
+        <h2 class="display" id="shopTitle">Nuestros bowls</h2>
+        <p class="lede" data-tagline>Smoothie bowls con fruta de verdad</p>
+      </div>
+      <div class="toolbar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <span class="sr">Buscar bowls</span>
+          <input type="search" id="search" placeholder="Busca por sabor o ingrediente" autocomplete="off" maxlength="60">
+        </label>
+        <div class="chips" id="chips" role="group" aria-label="Filtrar por categoría"></div>
+      </div>
+      <div class="grid" id="grid" aria-live="polite">
+        <p class="grid-state">Cargando bowls…</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HISTORIA ================= -->
+  <section class="story" id="historia" aria-labelledby="storyTitle">
+    <div class="wrap story-grid">
+      <h2 class="display story-title" id="storyTitle">Fruta de verdad, todos los días</h2>
+      <div class="story-body">
+        <p id="aboutText">Berrywell nació de una idea simple: que comer bien sea lo más rico del día.</p>
+        <ul class="facts">
+          <li><b>Al momento</b><span>Cada bowl se arma cuando haces tu pedido, nunca antes.</span></li>
+          <li><b>Sin azúcar añadida</b><span>El dulzor viene de la fruta madura y la base de açaí, ube o mango.</span></li>
+          <li><b>Granola de la casa</b><span>Horneamos nuestra granola con avena, nueces y miel de caña.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= VISÍTANOS ================= -->
+  <section class="visit" id="visitanos" aria-labelledby="visitTitle">
+    <div class="wrap visit-grid">
+      <div>
+        <h2 class="display" id="visitTitle">Visítanos</h2>
+        <p class="lede">Recoge tu pedido en tienda o pídelo por delivery.</p>
+      </div>
+      <dl class="visit-card" id="visitCard"></dl>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <p class="foot-logo" data-store-name>Berrywell</p>
+    <p class="foot-note">Pedidos en línea con confirmación por WhatsApp.</p>
+    <p class="foot-copy">© <span id="year">2026</span> <span data-store-name>Berrywell</span>. Todos los derechos reservados.</p>
+  </div>
+</footer>
+
+<!-- WhatsApp flotante -->
+<a class="wa-fab" id="waFab" href="https://wa.me/51951722824" target="_blank" rel="noopener noreferrer" aria-label="Escríbenos por WhatsApp">
+  <span class="wa-label" aria-hidden="true">¿Hablamos por WhatsApp?</span>
+  <span class="wa-dot">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+  </span>
+</a>
+
+<!-- Ficha de producto -->
+<div class="sheet product-sheet" id="productSheet" role="dialog" aria-modal="true" aria-labelledby="psName" hidden>
+  <div class="ps-inner">
+    <button type="button" class="close" data-close aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="ps-art"><div class="art art-xl" id="psArt"></div></div>
+    <div class="ps-copy">
+      <p class="ps-cat" id="psCat"></p>
+      <h2 class="ps-name" id="psName"></h2>
+      <p class="ps-spec" id="psSpec"></p>
+      <div class="pills" id="psPills"></div>
+      <p class="ps-desc" id="psDesc"></p>
+      <p class="ps-stock" id="psStock"></p>
+      <div class="ps-buy">
+        <span class="ps-price" id="psPrice"></span>
+        <div class="step">
+          <button type="button" class="sb" id="psMinus" aria-label="Menos"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8"/></svg></button>
+          <span class="qty" id="psQty" aria-live="polite">1</span>
+          <button type="button" class="sb" id="psPlus" aria-label="Más"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8M8 4v8"/></svg></button>
+        </div>
+      </div>
+      <div class="ps-actions">
+        <button type="button" class="btn-ghost" id="psAdd">Agregar al carrito</button>
+        <button type="button" class="btn-white" id="psBuy">Comprar ahora</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Carrito y checkout -->
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+  <header class="drawer-head">
+    <h2 id="drawerTitle">Tu carrito</h2>
+    <button type="button" class="close" data-close aria-label="Cerrar carrito">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+
+  <div class="drawer-step" data-step="cart">
+    <ul class="cart-list" id="cartList"></ul>
+    <div class="cart-empty" id="cartEmpty" hidden>
+      <div class="art art-md empty-art"></div>
+      <p><b>Tu carrito está vacío.</b><br>Elige un bowl para empezar.</p>
+      <button type="button" class="btn-dark" data-scroll="catalogo">Ver bowls</button>
+    </div>
+    <footer class="drawer-foot" id="cartFoot">
+      <dl class="totals" id="cartTotals"></dl>
+      <button type="button" class="btn-dark btn-block" id="toCheckout">Continuar con el pedido</button>
+    </footer>
+  </div>
+
+  <form class="drawer-step checkout" data-step="checkout" id="checkoutForm" novalidate hidden>
+    <div class="form-scroll">
+      <div class="field">
+        <label for="cName">Nombre y apellido</label>
+        <input id="cName" name="name" autocomplete="name" maxlength="80" required>
+        <p class="err" data-err="name"></p>
+      </div>
+      <div class="field">
+        <label for="cPhone">Teléfono / WhatsApp</label>
+        <input id="cPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="951 722 824" maxlength="24" required>
+        <p class="err" data-err="phone"></p>
+      </div>
+      <fieldset class="field">
+        <legend>Entrega</legend>
+        <div class="choice">
+          <label><input type="radio" name="delivery" value="delivery" checked><span><b>Delivery</b><small id="feeNote">A tu dirección</small></span></label>
+          <label><input type="radio" name="delivery" value="recojo"><span><b>Recojo</b><small>En tienda</small></span></label>
+        </div>
+      </fieldset>
+      <div class="field" id="addressField">
+        <label for="cAddress">Dirección de entrega</label>
+        <input id="cAddress" name="address" autocomplete="street-address" maxlength="200" placeholder="Calle, número y referencia">
+        <p class="err" data-err="address"></p>
+      </div>
+      <div class="field">
+        <label for="cPayment">Método de pago</label>
+        <select id="cPayment" name="payment">
+          <option value="efectivo">Efectivo</option>
+          <option value="yape">Yape</option>
+          <option value="plin">Plin</option>
+          <option value="tarjeta">Tarjeta (POS al recibir)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="cNotes">Notas <span class="opt">(opcional)</span></label>
+        <textarea id="cNotes" name="notes" rows="2" maxlength="300" placeholder="Sin plátano, tocar el timbre, etc."></textarea>
+        <p class="err" data-err="notes"></p>
+      </div>
+      <p class="err form-err" data-err="form" role="alert"></p>
+    </div>
+    <footer class="drawer-foot">
+      <dl class="totals" id="checkoutTotals"></dl>
+      <div class="row-2">
+        <button type="button" class="btn-line" id="backToCart">Volver</button>
+        <button type="submit" class="btn-dark" id="placeOrder">Confirmar pedido</button>
+      </div>
+    </footer>
+  </form>
+
+  <div class="drawer-step done" data-step="done" hidden>
+    <div class="done-body">
+      <div class="done-check" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 25l7 7 14-15"/></svg></div>
+      <h3>¡Pedido registrado!</h3>
+      <p>Tu código es</p>
+      <p class="done-code" id="doneCode"></p>
+      <p class="done-hint">Envía el pedido por WhatsApp para que lo confirmemos. El mensaje ya está escrito; solo revisa y presiona enviar.</p>
+      <a class="btn-wa btn-block" id="doneWa" href="#" target="_blank" rel="noopener noreferrer">
+        Enviar pedido por WhatsApp
+      </a>
+      <button type="button" class="btn-line btn-block" id="doneTrack">Ver estado del pedido</button>
+      <details class="msg-preview">
+        <summary>Ver el mensaje</summary>
+        <pre id="doneMsg"></pre>
+      </details>
+    </div>
+  </div>
+</aside>
+
+<!-- Seguimiento de pedido -->
+<div class="sheet track-sheet" id="trackSheet" role="dialog" aria-modal="true" aria-labelledby="trackTitle" hidden>
+  <div class="track-inner">
+    <button type="button" class="close" data-close aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <h2 class="display track-title" id="trackTitle">Mi pedido</h2>
+    <form class="track-form" id="trackForm" novalidate>
+      <label for="trackCode">Código de pedido</label>
+      <div class="track-row">
+        <input id="trackCode" name="code" placeholder="BW-7K3M9QXA" autocomplete="off" maxlength="12" spellcheck="false">
+        <button type="submit" class="btn-dark">Consultar</button>
+      </div>
+      <p class="err" id="trackErr" role="alert"></p>
+    </form>
+    <div class="recent" id="recentOrders" hidden>
+      <p class="recent-title">Tus pedidos en este dispositivo</p>
+      <div class="recent-list" id="recentList"></div>
+    </div>
+    <div class="track-result" id="trackResult" hidden></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
