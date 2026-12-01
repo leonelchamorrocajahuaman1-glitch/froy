@@ -158,10 +158,12 @@ fi
 echo "$DOMAIN" > /etc/berrywell/domain
 log "Dominio: $DOMAIN"
 
+LISTEN6=""
+[ -s /proc/net/if_inet6 ] && LISTEN6="listen [::]:80;"
 cat > /etc/nginx/sites-available/berrywell <<EOF
 server {
     listen 80;
-    listen [::]:80;
+    $LISTEN6
     server_name $DOMAIN;
 
     client_max_body_size 8m;
@@ -185,6 +187,13 @@ systemctl enable nginx >/dev/null
 systemctl reload nginx || systemctl restart nginx
 
 # ---------- 8. HTTPS con Let's Encrypt (reintenta hasta que el puerto 80 esté abierto en Oracle) ----------
+# Si el certbot de apt no arranca (bibliotecas de Python incompatibles), se usa el paquete snap oficial.
+if ! certbot --version >/dev/null 2>&1 && command -v snap >/dev/null 2>&1; then
+  log "Instalando certbot desde snap"
+  apt-get remove -y certbot python3-certbot-nginx || true
+  snap install --classic certbot
+  ln -sf /snap/bin/certbot /usr/bin/certbot
+fi
 LE_EMAIL="${LETSENCRYPT_EMAIL:-${ADMIN_EMAIL:-}}"
 cat > /usr/local/sbin/berrywell-https <<EOF
 #!/usr/bin/env bash
