@@ -79,7 +79,7 @@ docker run -d -p 3000:3000 -v berrywell-data:/data -e ADMIN_EMAIL=tu@correo.com 
 - Bloqueo tras 5 intentos de inicio de sesión fallidos en 15 minutos y límite de pedidos por conexión.
 - El servidor valida todos los formularios y recalcula precios y stock; nunca confía en los totales que envía el navegador.
 - Cabeceras de seguridad: CSP estricta, `X-Frame-Options`, `nosniff`, `Referrer-Policy` y HSTS con HTTPS.
-- Las fotos subidas se validan por su contenido (JPG, PNG, WebP, AVIF; máx. 5 MB) y se guardan con nombre aleatorio.
+- Las fotos subidas se validan por su contenido (JPG, PNG, WebP, AVIF; máx. 3 MB tras reducirlas en el navegador) y se guardan con nombre aleatorio.
 
 ## Cómo funciona un pedido
 

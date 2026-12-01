@@ -1,18 +1,22 @@
 {
   "name": "berrywell-store",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Tienda virtual Berrywell: catálogo, carrito, pedidos por WhatsApp y panel de administración.",
   "main": "server.js",
   "engines": {
-    "node": ">=22.13"
+    "node": "22.x"
   },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server.js",
     "dev": "node --disable-warning=ExperimentalWarning --watch server.js",
     "create-admin": "node --disable-warning=ExperimentalWarning scripts/create-admin.js",
     "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "2.9.0",
+    "pg": "8.23.1"
   },
   "license": "UNLICENSED"
 }

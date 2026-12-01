@@ -19,7 +19,7 @@ function verifyPassword(password, stored) {
     const [algo, N, r, p, saltB64, hashB64] = String(stored).split('$');
     if (algo !== 'scrypt') return false;
     const expected = Buffer.from(hashB64, 'base64');
-    const actual = crypto.scryptSync(password, Buffer.from(saltB64, 'base64'), expected.length, {
+    const actual = crypto.scryptSync(String(password), Buffer.from(saltB64, 'base64'), expected.length, {
       N: Number(N), r: Number(r), p: Number(p), maxmem: 64 * 1024 * 1024
     });
     return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
@@ -40,30 +40,30 @@ function passwordProblem(pw) {
 
 const sha256 = s => crypto.createHash('sha256').update(s).digest('hex');
 
-function createSession(db, adminId) {
+async function createSession(db, adminId) {
   const token = crypto.randomBytes(32).toString('base64url');
   const csrf = crypto.randomBytes(24).toString('base64url');
   const now = Date.now();
-  db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now);
-  db.prepare('INSERT INTO sessions (id, admin_id, csrf, expires_at, created_at) VALUES (?, ?, ?, ?, ?)')
-    .run(sha256(token), adminId, csrf, now + SESSION_TTL_MS, now);
+  await db.run('DELETE FROM sessions WHERE expires_at < ?', now);
+  await db.run('INSERT INTO sessions (id, admin_id, csrf, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
+    sha256(token), adminId, csrf, now + SESSION_TTL_MS, now);
   return { token, csrf };
 }
 
-function getSession(db, token) {
+async function getSession(db, token) {
   if (!token || typeof token !== 'string' || token.length > 100) return null;
-  const row = db.prepare(`SELECT s.id, s.csrf, s.expires_at, a.id AS admin_id, a.email, a.name, a.role, a.active
-    FROM sessions s JOIN admins a ON a.id = s.admin_id WHERE s.id = ?`).get(sha256(token));
+  const row = await db.get(`SELECT s.id, s.csrf, s.expires_at, a.id AS admin_id, a.email, a.name, a.role, a.active
+    FROM sessions s JOIN admins a ON a.id = s.admin_id WHERE s.id = ?`, sha256(token));
   if (!row) return null;
-  if (row.expires_at < Date.now() || !row.active) {
-    db.prepare('DELETE FROM sessions WHERE id = ?').run(row.id);
+  if (Number(row.expires_at) < Date.now() || !row.active) {
+    await db.run('DELETE FROM sessions WHERE id = ?', row.id);
     return null;
   }
   return { id: row.id, csrf: row.csrf, admin: { id: row.admin_id, email: row.email, name: row.name, role: row.role } };
 }
 
-function destroySession(db, token) {
-  if (token) db.prepare('DELETE FROM sessions WHERE id = ?').run(sha256(token));
+async function destroySession(db, token) {
+  if (token) await db.run('DELETE FROM sessions WHERE id = ?', sha256(token));
 }
 
 function sessionCookie(token, secure, maxAgeMs = SESSION_TTL_MS) {
@@ -78,37 +78,71 @@ function safeEqual(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-function createAdmin(db, { email, name = '', password, role = 'owner' }) {
+async function createAdmin(db, { email, name = '', password, role = 'owner' }) {
   const problem = passwordProblem(password);
   if (problem) throw new Error(problem);
-  return db.prepare('INSERT INTO admins (email, name, password_hash, role) VALUES (?, ?, ?, ?)')
-    .run(String(email).trim().toLowerCase(), name, hashPassword(password), role).lastInsertRowid;
+  const row = await db.get('INSERT INTO admins (email, name, password_hash, role) VALUES (?, ?, ?, ?) RETURNING id',
+    String(email).trim().toLowerCase(), name, hashPassword(password), role);
+  return row.id;
 }
 
-// First start: create the owner from ADMIN_EMAIL / ADMIN_PASSWORD, or generate a password once.
-function ensureOwner(db, dataDir, log = console.log) {
-  const count = db.prepare('SELECT COUNT(*) AS n FROM admins').get().n;
+// Login throttling stored in the database, so it holds across serverless instances.
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX = 5;
+async function loginBlocked(db, key) {
+  const row = await db.get('SELECT count, reset_at FROM login_attempts WHERE key = ?', key);
+  if (!row || Number(row.reset_at) <= Date.now()) return 0;
+  return row.count >= LOGIN_MAX ? Math.ceil((Number(row.reset_at) - Date.now()) / 1000) : 0;
+}
+async function loginFailed(db, key) {
+  const now = Date.now();
+  const row = await db.get('SELECT count, reset_at FROM login_attempts WHERE key = ?', key);
+  if (!row || Number(row.reset_at) <= now) {
+    await db.run(`INSERT INTO login_attempts (key, count, reset_at) VALUES (?, 1, ?)
+      ON CONFLICT (key) DO UPDATE SET count = 1, reset_at = excluded.reset_at`, key, now + LOGIN_WINDOW_MS);
+  } else {
+    await db.run('UPDATE login_attempts SET count = count + 1 WHERE key = ?', key);
+  }
+}
+async function loginSucceeded(db, key) {
+  await db.run('DELETE FROM login_attempts WHERE key = ? OR reset_at < ?', key, Date.now());
+}
+
+// First start: create the owner from ADMIN_EMAIL / ADMIN_PASSWORD.
+// On a server with a writable disk a password is generated when none is given; on Vercel it must be set.
+async function ensureOwner(db, dataDir, log = console.log) {
+  const count = (await db.get('SELECT COUNT(*) AS n FROM admins')).n;
   if (count > 0) return null;
   const email = (process.env.ADMIN_EMAIL || 'admin@berrywell.pe').trim().toLowerCase();
   let password = process.env.ADMIN_PASSWORD;
-  let generated = false;
-  if (!password || passwordProblem(password)) {
-    if (password) log(`ADMIN_PASSWORD no cumple la política (${passwordProblem(password)}). Se generó una contraseña nueva.`);
-    password = crypto.randomBytes(9).toString('base64url') + '7a';
-    generated = true;
+  if (password && passwordProblem(password)) {
+    log(`ADMIN_PASSWORD no cumple la política: ${passwordProblem(password)}`);
+    password = '';
   }
-  createAdmin(db, { email, name: 'Administrador', password, role: 'owner' });
-  if (generated) {
+  if (!password) {
+    if (!dataDir || process.env.VERCEL) {
+      log('No hay usuario del panel: define ADMIN_EMAIL y ADMIN_PASSWORD en las variables de entorno y vuelve a desplegar.');
+      return null;
+    }
+    password = crypto.randomBytes(9).toString('base64url') + '7a';
+    await createAdmin(db, { email, name: 'Administrador', password, role: 'owner' });
     const file = path.join(dataDir, 'ADMIN_CREDENTIALS.txt');
     fs.writeFileSync(file, `Acceso inicial al panel Berrywell\nCorreo: ${email}\nContraseña: ${password}\n\nCambia la contraseña desde Configuración y borra este archivo.\n`, { mode: 0o600 });
     log(`Administrador creado: ${email}. Contraseña inicial guardada en ${file}`);
-  } else {
-    log(`Administrador creado: ${email}`);
+    return { email, generated: true };
   }
-  return { email, generated };
+  try {
+    await createAdmin(db, { email, name: 'Administrador', password, role: 'owner' });
+  } catch (err) {
+    // Another instance may have created it at the same time.
+    if (!/unique|UNIQUE/.test(String(err.message))) throw err;
+  }
+  log(`Administrador creado: ${email}`);
+  return { email, generated: false };
 }
 
 module.exports = {
   SESSION_COOKIE, SESSION_TTL_MS, hashPassword, verifyPassword, DUMMY_HASH, passwordProblem,
-  createSession, getSession, destroySession, sessionCookie, safeEqual, createAdmin, ensureOwner
+  createSession, getSession, destroySession, sessionCookie, safeEqual, createAdmin, ensureOwner,
+  loginBlocked, loginFailed, loginSucceeded, LOGIN_MAX
 };

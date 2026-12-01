@@ -126,6 +126,24 @@
   const switchEl = (checked, onchange, label, disabled) => h('label', { class: 'switch', title: label },
     h('input', { type: 'checkbox', checked: Boolean(checked), 'aria-label': label, disabled, onchange }), h('span'));
 
+  // Resizes photos to at most 1600 px and re-encodes them as WebP so uploads stay small (the server accepts up to 3 MB).
+  async function shrinkImage(file) {
+    if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type)) return file;
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      if (scale === 1 && file.size <= 1.5 * 1024 * 1024) return file;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bmp.width * scale);
+      canvas.height = Math.round(bmp.height * scale);
+      canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      const out = await new Promise(r => canvas.toBlob(r, 'image/webp', 0.86));
+      return out && out.size < file.size ? out : file;
+    } catch {
+      return file;
+    }
+  }
+
   function thumbOf(p, cls = 'thumb') {
     const el = h('div', { class: cls, role: 'img', 'aria-label': p.label || p.name || '' });
     if (p.sprite) { el.style.backgroundImage = 'url("/assets/bowls-sheet.webp")'; el.style.backgroundPosition = SPRITE[p.sprite.row][p.sprite.col]; }
@@ -483,17 +501,18 @@
       const file = fileIn.files[0];
       upErr.textContent = '';
       if (!file) return;
-      if (file.size > 5 * 1024 * 1024) { upErr.textContent = 'La foto pesa más de 5 MB. Redúcela e inténtalo de nuevo.'; return; }
+      if (file.size > 20 * 1024 * 1024) { upErr.textContent = 'La foto pesa más de 20 MB. Elige una más liviana.'; return; }
       upBtn.textContent = 'Subiendo…';
       try {
-        const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('No se pudo leer el archivo.')); r.readAsDataURL(file); });
+        const blob = await shrinkImage(file);
+        const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('No se pudo leer el archivo.')); r.readAsDataURL(blob); });
         const out = await api('/api/admin/uploads', { method: 'POST', body: { data } });
         image = out.url; preview(); toast('Foto subida. Guarda el producto para aplicarla.');
       } catch (e) { upErr.textContent = e.message; }
       finally { upBtn.textContent = 'Cambiar foto'; fileIn.value = ''; }
     });
     const photoPick = h('div', { class: 'stack' }, h('div', { class: 'upload' }, photoPrev, upBtn, fileIn),
-      h('p', { class: 'hint muted', style: 'margin:0;font-size:12.5px' }, 'JPG, PNG, WebP o AVIF de hasta 5 MB. Se recomienda una foto cuadrada.'), upErr);
+      h('p', { class: 'hint muted', style: 'margin:0;font-size:12.5px' }, 'JPG, PNG, WebP o AVIF. Las fotos grandes se reducen solas antes de subirlas. Se recomienda una foto cuadrada.'), upErr);
 
     const pv = h('div', { class: 'preview-card' });
     function preview() {

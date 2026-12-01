@@ -16,14 +16,23 @@ const STAFF = { email: 'staff@test.pe', password: 'OtraClave456' };
 
 before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-test-'));
-  db = openDb(dir);
-  createAdmin(db, { ...OWNER, role: 'owner' });
-  createAdmin(db, { ...STAFF, role: 'staff' });
+  const url = process.env.TEST_DATABASE_URL || null;
+  if (url) {
+    // Fresh schema on a throwaway local Postgres (never point this at the real store).
+    const { Client } = require('pg');
+    const c = new Client({ connectionString: url });
+    await c.connect();
+    await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    await c.end();
+  }
+  db = await openDb(dir, { url });
+  await createAdmin(db, { ...OWNER, role: 'owner' });
+  await createAdmin(db, { ...STAFF, role: 'staff' });
   server = http.createServer(createApp(db, { dataDir: dir, log: () => {}, orderLimit: 1000 }));
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
-after(() => { server.close(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(async () => { server.close(); await db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 
 async function req(method, url, { body, cookie, csrf, headers = {} } = {}) {
   const h = { ...headers };
@@ -71,14 +80,14 @@ test('el login rechaza credenciales incorrectas y exige token CSRF', async () =>
   assert.equal(crossOrigin.status, 403);
 });
 
-test('las contraseñas no se guardan en texto plano', () => {
-  const row = db.prepare('SELECT password_hash FROM admins WHERE email = ?').get(OWNER.email);
+test('las contraseñas no se guardan en texto plano', async () => {
+  const row = (await db.get('SELECT password_hash FROM admins WHERE email = ?', OWNER.email));
   assert.ok(row.password_hash.startsWith('scrypt$'));
   assert.ok(!row.password_hash.includes(OWNER.password));
 });
 
 test('un pedido genera el mensaje de WhatsApp completo y descuenta stock', async () => {
-  const before = db.prepare('SELECT stock FROM products WHERE id = 1').get().stock;
+  const before = (await db.get('SELECT stock FROM products WHERE id = 1')).stock;
   const r = await req('POST', '/api/orders', {
     body: { name: 'Ana Torres', phone: '951 000 111', delivery: 'delivery', address: 'Jr. Lima 123, Huánuco', payment: 'yape', items: [{ id: 1, qty: 2 }, { id: 2, qty: 1 }] }
   });
@@ -92,7 +101,7 @@ test('un pedido genera el mensaje de WhatsApp completo y descuenta stock', async
   assert.match(m, /Por favor, confirmen mi pedido\./);
   assert.ok(r.data.whatsapp_url.startsWith('https://wa.me/51951722824?text='));
   assert.equal(decodeURIComponent(r.data.whatsapp_url.split('text=')[1]), m);
-  assert.equal(db.prepare('SELECT stock FROM products WHERE id = 1').get().stock, before - 2);
+  assert.equal((await db.get('SELECT stock FROM products WHERE id = 1')).stock, before - 2);
   // tracking hides personal data
   const t = await req('GET', `/api/orders/${r.data.order.code}`);
   assert.equal(t.status, 200);
@@ -100,7 +109,7 @@ test('un pedido genera el mensaje de WhatsApp completo y descuenta stock', async
   assert.equal(t.data.order.phone, undefined);
   assert.equal(t.data.order.address, undefined);
   // customer registered with normalised phone
-  assert.equal(db.prepare('SELECT phone FROM customers WHERE name = ?').get('Ana Torres').phone, '51951000111');
+  assert.equal((await db.get('SELECT phone FROM customers WHERE name = ?', 'Ana Torres')).phone, '51951000111');
 });
 
 test('el servidor valida los datos del pedido', async () => {
@@ -113,17 +122,17 @@ test('el servidor valida los datos del pedido', async () => {
   assert.equal(badPhone.data.field, 'phone');
   const empty = await req('POST', '/api/orders', { body: { name: 'Luis', phone: '951000111', delivery: 'recojo', items: [] } });
   assert.equal(empty.status, 400);
-  db.prepare('UPDATE products SET stock = 1 WHERE id = 3').run();
+  await db.run('UPDATE products SET stock = 1 WHERE id = 3');
   const tooMany = await req('POST', '/api/orders', { body: { name: 'Luis', phone: '951000111', delivery: 'recojo', items: [{ id: 3, qty: 2 }] } });
   assert.equal(tooMany.status, 409);
-  db.prepare('UPDATE products SET stock = 40 WHERE id = 3').run();
+  await db.run('UPDATE products SET stock = 40 WHERE id = 3');
 });
 
 test('cambiar el estado del pedido registra el historial y cancelar devuelve stock', async () => {
   const s = await login(OWNER);
   const o = await req('POST', '/api/orders', { body: { name: 'Rosa', phone: '987654321', delivery: 'recojo', items: [{ id: 4, qty: 3 }] } });
-  const id = db.prepare('SELECT id FROM orders WHERE code = ?').get(o.data.order.code).id;
-  const stockAfterOrder = db.prepare('SELECT stock FROM products WHERE id = 4').get().stock;
+  const id = (await db.get('SELECT id FROM orders WHERE code = ?', o.data.order.code)).id;
+  const stockAfterOrder = (await db.get('SELECT stock FROM products WHERE id = 4')).stock;
   for (const st of ['confirmado', 'preparando', 'enviado']) {
     const r = await req('PATCH', `/api/admin/orders/${id}`, { ...s, body: { status: st } });
     assert.equal(r.status, 200);
@@ -131,7 +140,7 @@ test('cambiar el estado del pedido registra el historial y cancelar devuelve sto
   }
   const c = await req('PATCH', `/api/admin/orders/${id}`, { ...s, body: { status: 'cancelado', note: 'Cliente desistió' } });
   assert.equal(c.data.order.events.length, 5);
-  assert.equal(db.prepare('SELECT stock FROM products WHERE id = 4').get().stock, stockAfterOrder + 3);
+  assert.equal((await db.get('SELECT stock FROM products WHERE id = 4')).stock, stockAfterOrder + 3);
   const bad = await req('PATCH', `/api/admin/orders/${id}`, { ...s, body: { status: 'perdido' } });
   assert.equal(bad.status, 400);
 });
