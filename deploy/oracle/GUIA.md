@@ -71,3 +71,29 @@ scp -i tu-clave.key -r ubuntu@TU_IP:/var/backups/berrywell ./copias-berrywell
 ```
 
 (La copia de `/var/backups` es de root; primero ejecuta `sudo cp -r /var/backups/berrywell /home/ubuntu/ && sudo chown -R ubuntu /home/ubuntu/berrywell`.)
+
+## Comprobar que la tienda publicada funciona
+
+Desde cualquier computadora con `bash`, `curl` y Node.js:
+
+```bash
+bash deploy/oracle/smoke-test.sh https://TU-IP-CON-GUIONES.sslip.io
+```
+
+Revisa la portada, el catálogo con productos, que `/admin` pida iniciar sesión, que la API del panel esté
+protegida, que se rechacen pedidos inválidos, HTTPS con HSTS y la redirección de HTTP a HTTPS.
+No crea pedidos ni cambia datos.
+
+## Nota sobre la contraseña del panel en cloud-init
+
+Lo que pegas en cloud-init queda guardado en los metadatos de la instancia, visibles en la consola de
+Oracle para quien tenga acceso a tu cuenta. El script borra la contraseña de los archivos del servidor,
+pero no de esos metadatos. Por eso, en cuanto entres al panel por primera vez, **cámbiala en
+Configuración → Tu contraseña**.
+
+Si prefieres no escribirla nunca, deja `ADMIN_PASSWORD=` vacío: la tienda genera una contraseña segura
+y la guarda en un archivo que solo puede leer root:
+
+```bash
+sudo cat /var/lib/berrywell/ADMIN_CREDENTIALS.txt
+```
