@@ -111,6 +111,19 @@ async function loginSucceeded(db, key) {
 // First start: create the owner from ADMIN_EMAIL / ADMIN_PASSWORD.
 // On a server with a writable disk a password is generated when none is given; on Vercel it must be set.
 async function ensureOwner(db, dataDir, log = console.log) {
+  // ADMIN_SYNC=1: one-off reset that makes ADMIN_EMAIL an active owner with ADMIN_PASSWORD. Remove the flag afterwards.
+  if (process.env.ADMIN_SYNC === '1' && process.env.ADMIN_EMAIL && !passwordProblem(process.env.ADMIN_PASSWORD)) {
+    const email = process.env.ADMIN_EMAIL.trim().toLowerCase();
+    const hash = hashPassword(process.env.ADMIN_PASSWORD);
+    const existing = await db.get('SELECT id FROM admins WHERE email = ?', email);
+    if (existing) {
+      await db.run("UPDATE admins SET password_hash = ?, role = 'owner', active = 1 WHERE id = ?", hash, existing.id);
+      await db.run('DELETE FROM sessions WHERE admin_id = ?', existing.id);
+    } else {
+      await db.run("INSERT INTO admins (email, name, password_hash, role) VALUES (?, 'Administrador', ?, 'owner')", email, hash);
+    }
+    log(`ADMIN_SYNC: acceso del propietario ${email} actualizado.`);
+  }
   const count = (await db.get('SELECT COUNT(*) AS n FROM admins')).n;
   if (count > 0) return null;
   const email = (process.env.ADMIN_EMAIL || 'admin@berrywell.pe').trim().toLowerCase();
