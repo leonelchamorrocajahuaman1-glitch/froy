@@ -11,31 +11,96 @@
   <link rel="preload" href="/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/bowls-sheet.webp" as="image" type="image/webp">
   <link rel="stylesheet" href="/css/store.css">
+  <link rel="stylesheet" href="/css/mf.css">
   <noscript><style>html.pre .logo,html.pre .links a,html.pre .icons .ic,html.pre .para,html.pre .w,html.pre .bowl,html.pre .info>*,html.pre .buy>*{opacity:1!important}</style></noscript>
   <script src="/js/hero.js" defer></script>
   <script src="/js/store.js" defer></script>
+  <script src="/js/motion.js" defer></script>
 </head>
 <body>
 
-<!-- Compact bar that slides in once the hero scrolls away -->
+<!-- Cursor (solo con mouse; se oculta en pantallas táctiles) -->
+<div class="cursor" id="cursor" aria-hidden="true">
+  <div class="cursor-ring"></div>
+  <div class="cursor-dot"></div>
+  <span class="cursor-arrows"><i></i><i></i></span>
+</div>
+
+<!-- Cielo atmosférico fijo (nubes + bowl flotante) -->
+<div class="sky" id="sky" aria-hidden="true">
+  <div class="sky-base"></div>
+  <div class="cloud c1" data-depth=".08"></div>
+  <div class="cloud c2" data-depth=".16"></div>
+  <div class="sky-peak" id="skyPeak" data-depth=".18"><div class="sky-bowl"></div></div>
+  <div class="cloud c3" data-depth=".26"></div>
+  <div class="cloud c4" data-depth=".4"></div>
+  <div class="cloud c5" data-depth=".55"></div>
+  <div class="sky-grain"></div>
+</div>
+
+<!-- Encabezado que aparece al dejar el hero -->
 <header class="bar" id="bar" aria-label="Navegación de la tienda">
-  <a class="bar-logo" href="/" data-scroll="inicio"><span data-store-name>Berrywell</span></a>
-  <nav class="bar-links" aria-label="Secciones">
-    <a href="#catalogo" data-scroll="catalogo">Bowls</a>
-    <a href="#historia" data-scroll="historia">Historia</a>
-    <a href="#visitanos" data-scroll="visitanos">Visítanos</a>
-    <a href="/pedido" data-open="track">Mi pedido</a>
-  </nav>
-  <button type="button" class="bar-cart" data-open="cart" aria-label="Abrir carrito">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9h17l-1.6 10.2a1.5 1.5 0 0 1-1.5 1.3H6.6a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M8 9l2.5-5M16 9l-2.5-5M9 13v4M12 13v4M15 13v4"/></svg>
-    <span>Carrito</span>
-    <b class="count" data-cart-count hidden>0</b>
-  </button>
+  <div class="bar-inner">
+    <a class="bar-logo" href="/" data-scroll="inicio"><span data-store-name>Berrywell</span></a>
+    <nav class="bar-links" aria-label="Secciones">
+      <a href="#nosotros" data-scroll="nosotros" data-nav="nosotros"><span>Nosotros</span></a>
+      <a href="#catalogo" data-scroll="catalogo" data-nav="catalogo"><span>Bowls</span></a>
+      <a href="#historia" data-scroll="historia" data-nav="historia"><span>Compromiso</span></a>
+      <a href="#visitanos" data-scroll="visitanos" data-nav="visitanos"><span>Visítanos</span></a>
+      <i class="bar-indicator" aria-hidden="true"></i>
+    </nav>
+    <div class="bar-actions">
+      <button type="button" class="bar-cart" data-open="cart" aria-label="Abrir carrito">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9h17l-1.6 10.2a1.5 1.5 0 0 1-1.5 1.3H6.6a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M8 9l2.5-5M16 9l-2.5-5"/></svg>
+        <span class="roll"><span>Carrito</span><span aria-hidden="true">Carrito</span></span>
+        <b class="count" data-cart-count hidden>0</b>
+      </button>
+      <button type="button" class="menu-cta" id="menuBtn" aria-expanded="false" aria-controls="mfMenu">
+        <span class="roll"><span>Menú</span><span aria-hidden="true">Cerrar</span></span>
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </button>
+    </div>
+  </div>
 </header>
+
+<!-- Menú a pantalla completa -->
+<div class="mf-menu" id="mfMenu" role="dialog" aria-modal="true" aria-label="Menú" hidden>
+  <div class="mf-menu-overlay" data-menu-close></div>
+  <div class="mf-menu-panel">
+    <nav class="mf-menu-nav" aria-label="Menú principal">
+      <ol>
+        <li><a href="#inicio" data-scroll="inicio" data-menu-close><small>01</small><span>Inicio</span></a></li>
+        <li><a href="#nosotros" data-scroll="nosotros" data-menu-close><small>02</small><span>Nosotros</span></a></li>
+        <li><a href="#catalogo" data-scroll="catalogo" data-menu-close><small>03</small><span>Nuestros bowls</span></a></li>
+        <li><a href="#historia" data-scroll="historia" data-menu-close><small>04</small><span>Compromiso</span></a></li>
+        <li><a href="#visitanos" data-scroll="visitanos" data-menu-close><small>05</small><span>Visítanos</span></a></li>
+      </ol>
+    </nav>
+    <ul class="mf-menu-terms">
+      <li><a href="/pedido" data-open="track" data-menu-close><span>Mi pedido</span><span aria-hidden="true">Mi pedido</span></a></li>
+      <li><a href="/carrito" data-open="cart" data-menu-close><span>Carrito</span><span aria-hidden="true">Carrito</span></a></li>
+      <li><a href="https://wa.me/51951722824" data-wa-link target="_blank" rel="noopener noreferrer"><span>WhatsApp</span><span aria-hidden="true">WhatsApp</span></a></li>
+    </ul>
+  </div>
+</div>
+
+<!-- Capítulos + subir -->
+<nav class="chapters" id="chapters" aria-label="Capítulos de la página">
+  <ol>
+    <li><a href="#nosotros" data-scroll="nosotros" data-chapter-link="nosotros"><b>01</b><span>Nosotros</span></a></li>
+    <li><a href="#que-hacemos" data-scroll="que-hacemos" data-chapter-link="que-hacemos"><b>02</b><span>Lo que hacemos</span></a></li>
+    <li><a href="#catalogo" data-scroll="catalogo" data-chapter-link="catalogo"><b>03</b><span>Bowls</span></a></li>
+    <li><a href="#historia" data-scroll="historia" data-chapter-link="historia"><b>04</b><span>Compromiso</span></a></li>
+    <li><a href="#visitanos" data-scroll="visitanos" data-chapter-link="visitanos"><b>05</b><span>Visítanos</span></a></li>
+  </ol>
+</nav>
+<button type="button" class="to-top" id="toTop" data-scroll="inicio" aria-label="Volver arriba">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+</button>
 
 <main>
   <!-- ================= HERO (diseño original) ================= -->
-  <section class="hero" id="inicio" aria-label="Bowls destacados">
+  <section class="hero" id="inicio" aria-label="Bowls destacados" data-cursor="drag">
     <div class="bg" id="bgA" style="--bc:#C8577A"></div>
     <div class="bg" id="bgB" style="--bc:#C8577A"></div>
 
@@ -113,16 +178,52 @@
     </a>
   </section>
 
+  <div class="mf" id="mf">
+
+  <!-- ================= NOSOTROS (intro atmosférica) ================= -->
+  <section class="mf-intro" id="nosotros" data-chapter="nosotros" aria-labelledby="introTitle">
+    <div class="mf-intro-cue" aria-hidden="true"><span>Desliza para descubrir</span><i></i></div>
+    <div class="mf-grid">
+      <h2 class="fs-h2 mf-intro-title" id="introTitle" data-anim="title">Berrywell es una barra de smoothie bowls hechos al momento con fruta de verdad.</h2>
+      <div class="mf-intro-text">
+        <p class="fs-s1" data-anim="split">Licuamos açaí, ube y mango con fruta madura, sin azúcar añadida, y los terminamos con granola horneada en casa. Pides en línea, confirmamos por WhatsApp y lo preparamos cuando llega tu pedido.</p>
+        <a class="link-block" href="#catalogo" data-scroll="catalogo" data-anim="fade">
+          <span class="lb-arrow lb-left" aria-hidden="true"></span>
+          <span class="lb-label">Ver los bowls</span>
+          <span class="lb-arrow lb-right" aria-hidden="true"></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LO QUE HACEMOS (divisiones) ================= -->
+  <section class="mf-what" id="que-hacemos" data-chapter="que-hacemos" aria-labelledby="whatTitle">
+    <div class="mf-grid">
+      <h2 class="fs-h2 mf-what-title" id="whatTitle" data-anim="title">Hacemos que comer bien sea lo más rico del día, del bowl grande al antojo de media tarde.</h2>
+      <div class="read-more" data-anim="readmore" style="--line-count:4">
+        <div class="rm-content">
+          <p class="fs-s1">Cada línea de nuestra carta está pensada para un momento distinto: un desayuno completo, un snack después de entrenar o algo dulce sin culpa. Todas comparten la misma regla: fruta fresca, porciones honestas y nada preparado con anticipación. Si el bowl no sale de la licuadora para tu pedido, no sale.</p>
+        </div>
+        <button type="button" class="rm-button" aria-expanded="false" aria-label="Leer más">
+          <span class="rm-arrow" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+    <ol class="mf-grid divisions" id="divisions" aria-label="Lo que hacemos"></ol>
+  </section>
+
   <!-- ================= CATÁLOGO ================= -->
-  <section class="shop" id="catalogo" aria-labelledby="shopTitle">
+  <section class="shop" id="catalogo" data-chapter="catalogo" aria-labelledby="shopTitle">
     <div class="wrap">
       <div class="shop-head">
-        <h2 class="display" id="shopTitle">Nuestros bowls</h2>
-        <p class="lede" data-tagline>Smoothie bowls con fruta de verdad</p>
+        <span class="fs-label idx" data-anim="fade">03</span>
+        <span class="mf-line" data-anim="line"></span>
+        <h2 class="fs-h2" id="shopTitle" data-anim="title">Nuestros bowls</h2>
+        <p class="lede fs-s1" data-tagline data-anim="fade">Smoothie bowls con fruta de verdad</p>
       </div>
-      <div class="toolbar">
+      <div class="toolbar" data-anim="fade">
         <label class="search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
           <span class="sr">Buscar bowls</span>
           <input type="search" id="search" placeholder="Busca por sabor o ingrediente" autocomplete="off" maxlength="60">
         </label>
@@ -134,36 +235,89 @@
     </div>
   </section>
 
-  <!-- ================= HISTORIA ================= -->
-  <section class="story" id="historia" aria-labelledby="storyTitle">
-    <div class="wrap story-grid">
-      <h2 class="display story-title" id="storyTitle">Fruta de verdad, todos los días</h2>
-      <div class="story-body">
-        <p id="aboutText">Berrywell nació de una idea simple: que comer bien sea lo más rico del día.</p>
-        <ul class="facts">
-          <li><b>Al momento</b><span>Cada bowl se arma cuando haces tu pedido, nunca antes.</span></li>
-          <li><b>Sin azúcar añadida</b><span>El dulzor viene de la fruta madura y la base de açaí, ube o mango.</span></li>
-          <li><b>Granola de la casa</b><span>Horneamos nuestra granola con avena, nueces y miel de caña.</span></li>
-        </ul>
+  <!-- ================= COMPROMISO / HISTORIA ================= -->
+  <section class="mf-story" id="historia" data-chapter="historia" aria-labelledby="storyTitle">
+    <div class="mf-grid">
+      <p class="fs-h5 mf-story-lead" id="aboutText" data-anim="split">Berrywell nació de una idea simple: que comer bien sea lo más rico del día.</p>
+
+      <span class="fs-label idx mf-story-idx" data-anim="fade">1</span>
+      <span class="mf-line mf-story-line" data-anim="line"></span>
+      <h2 class="fs-h2 mf-story-title" id="storyTitle" data-anim="title">Fruta de verdad, todos los días</h2>
+      <p class="fs-s1 mf-story-intro" data-anim="fade">Detrás de cada bowl hay tres decisiones que no negociamos, sin importar cuántos pedidos tengamos ese día.</p>
+      <ul class="facts mf-story-facts">
+        <li data-anim="fade"><b>Al momento</b><span>Cada bowl se arma cuando haces tu pedido, nunca antes.</span></li>
+        <li data-anim="fade"><b>Sin azúcar añadida</b><span>El dulzor viene de la fruta madura y la base de açaí, ube o mango.</span></li>
+        <li data-anim="fade"><b>Granola de la casa</b><span>Horneamos nuestra granola con avena, nueces y miel de caña.</span></li>
+      </ul>
+    </div>
+
+    <div class="mf-grid mf-pledge">
+      <span class="fs-label idx mf-story-idx" data-anim="fade">2</span>
+      <span class="mf-line mf-story-line" data-anim="line"></span>
+      <h2 class="fs-h2 mf-story-title" data-anim="title">Nuestro compromiso</h2>
+      <div class="mf-tabs" data-tabs>
+        <div class="mf-tablist" role="tablist" aria-label="Nuestro compromiso">
+          <button type="button" role="tab" id="tab-fruta" aria-controls="panel-fruta" aria-selected="true">Fruta</button>
+          <button type="button" role="tab" id="tab-personas" aria-controls="panel-personas" aria-selected="false" tabindex="-1">Personas</button>
+          <button type="button" role="tab" id="tab-planeta" aria-controls="panel-planeta" aria-selected="false" tabindex="-1">Planeta</button>
+          <i class="mf-tab-bar" aria-hidden="true"></i>
+        </div>
+        <div class="mf-panel" role="tabpanel" id="panel-fruta" aria-labelledby="tab-fruta">
+          <p class="fs-s1">Elegimos la fruta por su punto de madurez, no por su tamaño. Así cuidamos lo que llega a tu bowl:</p>
+          <ul class="mf-items">
+            <li><i aria-hidden="true">●</i>Fruta de temporada</li>
+            <li><i aria-hidden="true">●</i>Bases sin azúcar añadida</li>
+            <li><i aria-hidden="true">●</i>Toppings frescos cada día</li>
+            <li><i aria-hidden="true">●</i>Opciones veganas</li>
+            <li><i aria-hidden="true">●</i>Porciones honestas</li>
+          </ul>
+        </div>
+        <div class="mf-panel" role="tabpanel" id="panel-personas" aria-labelledby="tab-personas" hidden>
+          <p class="fs-s1">Un buen bowl empieza con quien lo prepara y termina con quien lo recibe. Por eso cuidamos:</p>
+          <ul class="mf-items">
+            <li><i aria-hidden="true">●</i>Atención directa por WhatsApp</li>
+            <li><i aria-hidden="true">●</i>Precios claros, sin sorpresas</li>
+            <li><i aria-hidden="true">●</i>Ingredientes a la vista</li>
+            <li><i aria-hidden="true">●</i>Seguimiento de cada pedido</li>
+            <li><i aria-hidden="true">●</i>Higiene en cada preparación</li>
+          </ul>
+        </div>
+        <div class="mf-panel" role="tabpanel" id="panel-planeta" aria-labelledby="tab-planeta" hidden>
+          <p class="fs-s1">Lo que no se usa no se compra. Trabajamos para que cada pedido deje la menor huella posible:</p>
+          <ul class="mf-items">
+            <li><i aria-hidden="true">●</i>Preparación bajo pedido</li>
+            <li><i aria-hidden="true">●</i>Menos desperdicio de fruta</li>
+            <li><i aria-hidden="true">●</i>Proveedores cercanos</li>
+            <li><i aria-hidden="true">●</i>Envases responsables</li>
+            <li><i aria-hidden="true">●</i>Rutas de delivery cortas</li>
+          </ul>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- ================= VISÍTANOS ================= -->
-  <section class="visit" id="visitanos" aria-labelledby="visitTitle">
-    <div class="wrap visit-grid">
-      <div>
-        <h2 class="display" id="visitTitle">Visítanos</h2>
-        <p class="lede">Recoge tu pedido en tienda o pídelo por delivery.</p>
-      </div>
+  <section class="visit" id="visitanos" data-chapter="visitanos" aria-labelledby="visitTitle">
+    <div class="mf-grid">
+      <span class="fs-label idx mf-visit-idx" data-anim="fade">05</span>
+      <h2 class="fs-h2 mf-visit-title" id="visitTitle" data-anim="title">Visítanos o pide tu bowl desde donde estés: lo preparamos al momento y te lo llevamos.</h2>
+      <p class="lede fs-s1 mf-visit-lede" data-anim="fade">Recoge tu pedido en tienda o pídelo por delivery.</p>
       <dl class="visit-card" id="visitCard"></dl>
     </div>
   </section>
+
+  </div>
 </main>
 
 <footer class="foot">
-  <div class="wrap foot-grid">
+  <div class="mf-grid foot-grid">
     <p class="foot-logo" data-store-name>Berrywell</p>
+    <nav class="foot-nav" aria-label="Pie de página">
+      <a href="#catalogo" data-scroll="catalogo">Bowls</a>
+      <a href="#historia" data-scroll="historia">Compromiso</a>
+      <a href="#visitanos" data-scroll="visitanos">Visítanos</a>
+      <a href="/pedido" data-open="track">Mi pedido</a>
+    </nav>
     <p class="foot-note">Pedidos en línea con confirmación por WhatsApp.</p>
     <p class="foot-copy">© <span id="year">2026</span> <span data-store-name>Berrywell</span>. Todos los derechos reservados.</p>
   </div>

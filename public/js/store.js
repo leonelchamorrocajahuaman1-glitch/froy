@@ -117,6 +117,7 @@
     if (s.hero_text) $('#heroPara').textContent = s.hero_text;
     if (s.about) $('#aboutText').textContent = s.about;
     $('#waFab').href = s.whatsapp_url || DEFAULT_WA;
+    $$('[data-wa-link]').forEach(a => { a.href = s.whatsapp_url || DEFAULT_WA; });
     document.title = `${s.store_name} — Smoothie bowls`;
     const fee = s.delivery_fee_cents;
     $('#feeNote').textContent = fee > 0 ? `+ ${money(fee)}` : 'A tu dirección';
@@ -209,6 +210,41 @@
         )
       );
       grid.append(card);
+    });
+  }
+
+  // ---------- "Lo que hacemos": una división por categoría + servicios reales ----------
+  function renderDivisions() {
+    const ol = $('#divisions');
+    if (!ol) return;
+    ol.textContent = '';
+    const divs = state.categories
+      .map(c => ({ c, items: state.products.filter(p => p.category_id === c.id) }))
+      .filter(d => d.items.length)
+      .map(d => {
+        const min = Math.min(...d.items.map(p => p.price_cents));
+        const names = [...new Set(d.items.map(p => p.flavor || p.name))].slice(0, 3);
+        return {
+          kicker: d.c.name,
+          title: `${names.join(', ')}. Desde ${money(min)}.`,
+          label: `Ver ${d.c.name.toLowerCase()}`,
+          attrs: { href: '#catalogo', 'data-filter-cat': String(d.c.id) }
+        };
+      });
+    divs.push(
+      { kicker: 'Pedidos en línea', title: 'Arma tu carrito y confírmalo por WhatsApp en un minuto.', label: 'Abrir carrito', attrs: { href: '/carrito', 'data-open': 'cart' } },
+      { kicker: 'Seguimiento', title: 'Sigue tu pedido en tiempo real con tu código.', label: 'Seguir mi pedido', attrs: { href: '/pedido', 'data-open': 'track' } }
+    );
+    divs.forEach((d, i) => {
+      ol.append(h('li', { class: `division ${i % 2 ? 'is-right' : 'is-left'}` },
+        h('span', { class: 'division-index fs-label', 'data-anim': 'fade' }, String(i + 1)),
+        h('div', { class: 'division-content' },
+          h('h3', { class: 'fs-h4', 'data-anim': 'fade' }, d.kicker),
+          h('p', { class: 'fs-h3', 'data-anim': 'title' }, d.title),
+          h('a', { class: 'link-block', 'data-anim': 'fade', ...d.attrs },
+            h('span', { class: 'lb-arrow lb-left', 'aria-hidden': 'true' }),
+            h('span', { class: 'lb-label' }, d.label),
+            h('span', { class: 'lb-arrow lb-right', 'aria-hidden': 'true' })))));
     });
   }
 
@@ -615,9 +651,15 @@
   // ---------- wiring ----------
   function bind() {
     document.addEventListener('click', ev => {
-      const t = ev.target.closest('[data-scroll],[data-open],[data-product],[data-close]');
+      const t = ev.target.closest('[data-scroll],[data-open],[data-product],[data-close],[data-filter-cat]');
       if (!t) return;
-      if (t.dataset.scroll) {
+      if (t.dataset.filterCat) {
+        ev.preventDefault();
+        state.cat = Number(t.dataset.filterCat);
+        state.q = ''; $('#search').value = '';
+        renderChips(); renderGrid();
+        scrollToSection('catalogo');
+      } else if (t.dataset.scroll) {
         ev.preventDefault();
         scrollToSection(t.dataset.scroll);
       } else if (t.dataset.open) {
@@ -708,6 +750,7 @@
       applySettings();
       renderChips();
       renderGrid();
+      renderDivisions();
       renderCart();
       window.BWHero && BWHero.init({ slides: heroSlides(), onSlide: onHeroSlide });
     } catch (err) {
@@ -719,6 +762,7 @@
       $('#cta').disabled = true;
     }
     route();
+    document.dispatchEvent(new CustomEvent('bw:ready'));
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
